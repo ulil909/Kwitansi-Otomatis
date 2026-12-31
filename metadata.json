@@ -1,0 +1,6 @@
+{
+  "name": "Kwitansi Otomatis",
+  "description": "Aplikasi cetak kwitansi otomatis satu file di atas blanko biru dengan input manual, import Excel/CSV, logo transparan, kalibrasi posisi teks, dan mode cetak satuan maupun 4 per lembar A4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
