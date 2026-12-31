@@ -1652,7 +1652,7 @@
                     <polyline points="7 10 12 15 17 10"/>
                     <line x1="12" y1="15" x2="12" y2="3"/>
                   </svg>
-                  Download Template CSV
+                  Download Template Spreadsheet
                 </button>
               </div>
               <p class="hint-text">
@@ -3814,15 +3814,76 @@
           );
         }
 
-        function downloadTemplateCsv() {
-          const bom = "\uFEFF";
-          const rows = [
-            ["No Bukti / Kwitansi", "Telah Diterima Dari", "Nama Penerima", "Jumlah Uang", "Untuk Pembayaran", "Tempat & Tanggal"],
-            ["KWT/2026/101", "PT Sentosa Abadi", "Budi Santoso", "1500000", "Pelunasan faktur INV-2026-88 pengadaan alat tulis kantor", "Jakarta, 30 Desember 2026"],
-            ["KWT/2026/102", "Ibu Dewi Lestari", "Budi Santoso", "350000", "Pembayaran jasa cetak undangan dan banner kegiatan", "Bandung, 30 Desember 2026"],
-            ["KWT/2026/103", "Koperasi Karya Mandiri", "Rina Kusuma", "7250000", "Sewa ruang rapat dan perlengkapan seminar 2 hari", "Surabaya, 30 Desember 2026"]
+        function downloadTemplateSpreadsheet() {
+          const headers = [
+            "No Bukti / Kwitansi",
+            "Telah Diterima Dari",
+            "Nama Penerima",
+            "Jumlah Uang",
+            "Untuk Pembayaran",
+            "Tempat & Tanggal"
           ];
-          const csv = bom + rows.map(function (r) {
+          const sampleRows = [
+            ["KWT/2026/001", "PT Sentosa Abadi", "Budi Santoso", 1500000, "Pelunasan faktur INV-2026-88 pengadaan alat tulis kantor", "Jakarta, 30 Desember 2026"],
+            ["KWT/2026/002", "Ibu Dewi Lestari", "Rina Kusuma", 350000, "Pembayaran jasa cetak undangan dan banner kegiatan", "Bandung, 30 Desember 2026"],
+            ["KWT/2026/003", "Koperasi Karya Mandiri", "Rina Kusuma", 7250000, "Sewa ruang rapat dan perlengkapan seminar 2 hari", "Surabaya, 30 Desember 2026"]
+          ];
+
+          if (typeof XLSX !== "undefined") {
+            try {
+              const wb = XLSX.utils.book_new();
+
+              // Sheet 1: Data Kwitansi (dibaca otomatis saat import)
+              const wsData = XLSX.utils.aoa_to_sheet([headers].concat(sampleRows));
+              wsData["!cols"] = [
+                { wch: 22 },
+                { wch: 26 },
+                { wch: 20 },
+                { wch: 16 },
+                { wch: 46 },
+                { wch: 26 }
+              ];
+              wsData["!autofilter"] = { ref: "A1:F1" };
+              // Format numeric column D as thousands-separated numbers
+              for (let r = 1; r <= sampleRows.length; r++) {
+                const cellRef = XLSX.utils.encode_cell({ r: r, c: 3 });
+                if (wsData[cellRef]) {
+                  wsData[cellRef].t = "n";
+                  wsData[cellRef].z = "#,##0";
+                }
+              }
+              XLSX.utils.book_append_sheet(wb, wsData, "Data Kwitansi");
+
+              // Sheet 2: Petunjuk pengisian
+              const guideRows = [
+                ["PANDUAN PENGISIAN TEMPLATE KWITANSI OTOMATIS", ""],
+                ["", ""],
+                ["Nama Kolom", "Keterangan"],
+                ["No Bukti / Kwitansi", "Opsional. Jika dikosongkan akan dibuat otomatis (KWT/2026/001, dst.)."],
+                ["Telah Diterima Dari", "Utama. Isi nama orang, instansi, atau perusahaan pembayar."],
+                ["Nama Penerima", "Opsional. Nama yang menerima / menandatangani kwitansi."],
+                ["Jumlah Uang", "Utama. Isi angka nominal tanpa teks (contoh: 1500000). Kalimat Terbilang dibuat otomatis oleh web."],
+                ["Untuk Pembayaran", "Utama. Uraian singkat keperluan pembayaran."],
+                ["Tempat & Tanggal", "Opsional. Contoh: Jakarta, 30 Desember 2026. Jika kosong diisi tanggal hari ini."],
+                ["", ""],
+                ["Catatan", "Aplikasi membaca sheet pertama (Data Kwitansi). Setelah selesai diisi, simpan sebagai .xlsx atau .csv lalu import di web."]
+              ];
+              const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+              wsGuide["!cols"] = [{ wch: 28 }, { wch: 72 }];
+              XLSX.utils.book_append_sheet(wb, wsGuide, "Petunjuk");
+
+              XLSX.writeFile(wb, "template-kwitansi.xlsx");
+              showToast("Template Spreadsheet (.xlsx) berhasil diunduh.", "success");
+              return;
+            } catch (_err) {
+              // Fallback to CSV below if XLSX generation fails
+            }
+          }
+
+          // Fallback CSV bila offline / SheetJS tidak tersedia
+          const bom = "\uFEFF";
+          const allRows = [headers].concat(sampleRows);
+          const csv = bom + allRows.map(function (r) {
             return r.map(function (cell) {
               const s = String(cell);
               return '"' + s.replace(/"/g, '""') + '"';
@@ -3838,7 +3899,7 @@
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          showToast("Template CSV berhasil diunduh.", "success");
+          showToast("SheetJS tidak tersedia; template diunduh dalam format CSV.", "warning");
         }
 
         // ============================================================
@@ -4020,7 +4081,7 @@
               handleImportFile(el.fileImport.files[0]);
             }
           });
-          el.btnDownloadTemplate.addEventListener("click", downloadTemplateCsv);
+          el.btnDownloadTemplate.addEventListener("click", downloadTemplateSpreadsheet);
 
           // Mapping modal
           el.btnCloseMapping.addEventListener("click", closeMappingModal);
